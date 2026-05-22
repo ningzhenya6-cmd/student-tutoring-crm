@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container">
+  <div class="row justify-content-center" style="margin-top: 12vh;">
+    <div class="col-md-5 col-lg-4">
+      <div class="card shadow">
+        <div class="card-body p-4">
+          <h3 class="text-center mb-3">创建账号</h3>
+          <form method="post">
+            <div class="mb-3">
+              <label class="form-label">用户名</label>
+              <input type="text" name="username" class="form-control" required autofocus>
+            </div>
+            <div class="mb-3">
+              <label class="form-label">显示名称</label>
+              <input type="text" name="display_name" class="form-control" placeholder="选填，默认同用户名">
+            </div>
+            <div class="mb-3">
+              <label class="form-label">密码</label>
+              <input type="password" name="password" class="form-control" required placeholder="至少4位">
+            </div>
+            <button type="submit" class="btn btn-primary w-100">注册</button>
+          </form>
+          <p class="text-center mt-3 mb-0 small">
+            已有账号？<a href="/login">登录</a>
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

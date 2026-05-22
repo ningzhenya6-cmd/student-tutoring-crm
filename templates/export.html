@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container">
+  <h5 class="text-muted mb-3">📥 数据导出</h5>
+
+  <div class="row g-3">
+    <div class="col-md-6">
+      <div class="card p-4 text-center">
+        <i class="bi bi-filetype-csv" style="font-size:3rem;color:#198754"></i>
+        <h6 class="mt-2">导出 CSV</h6>
+        <p class="text-muted small">通用格式，Excel/WPS/Google Sheets 均可打开</p>
+        <a href="/export/csv" class="btn btn-success">下载 CSV</a>
+      </div>
+    </div>
+    <div class="col-md-6">
+      <div class="card p-4 text-center">
+        <i class="bi bi-filetype-xlsx" style="font-size:3rem;color:#0d6efd"></i>
+        <h6 class="mt-2">导出 Excel</h6>
+        <p class="text-muted small">带格式的 Excel 文件，表头加粗加色</p>
+        <a href="/export/excel" class="btn btn-primary">下载 Excel</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="card p-3 mt-3">
+    <h6 class="text-muted mb-2">导出字段说明</h6>
+    <p class="small text-muted mb-0">
+      导出包含：姓名、手机号、微信号、留学国家、学校、年级、科目、预算、获客渠道、当前阶段、备注、录入日期、创建时间。
+      仅导出你自己创建的客户数据。
+    </p>
+  </div>
+</div>
+{% endblock %}

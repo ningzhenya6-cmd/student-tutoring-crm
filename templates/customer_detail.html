@@ -1,0 +1,154 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <a href="/customers" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-left"></i> 返回列表</a>
+    <span class="stage-badge stage-{{ customer.stage }} fs-6">{{ customer.stage }}</span>
+  </div>
+
+  <div class="row g-3">
+    <!-- Left: Customer Info -->
+    <div class="col-lg-5">
+      <div class="card p-3">
+        <h6 class="text-muted mb-3">📋 客户信息</h6>
+        <form method="post" action="/customers/{{ customer.id }}">
+          <div class="row g-2">
+            <div class="col-6">
+              <label class="form-label small">姓名</label>
+              <input type="text" name="name" class="form-control form-control-sm" value="{{ customer.name }}">
+            </div>
+            <div class="col-6">
+              <label class="form-label small">手机号</label>
+              <input type="text" name="phone" class="form-control form-control-sm" value="{{ customer.phone }}">
+            </div>
+            <div class="col-6">
+              <label class="form-label small">微信号</label>
+              <input type="text" name="wechat" class="form-control form-control-sm" value="{{ customer.wechat }}">
+            </div>
+            <div class="col-6">
+              <label class="form-label small">留学国家</label>
+              <input type="text" name="country" class="form-control form-control-sm" value="{{ customer.country }}">
+            </div>
+            <div class="col-6">
+              <label class="form-label small">学校</label>
+              <input type="text" name="school" class="form-control form-control-sm" value="{{ customer.school }}">
+            </div>
+            <div class="col-3">
+              <label class="form-label small">年级</label>
+              <input type="text" name="grade" class="form-control form-control-sm" value="{{ customer.grade }}">
+            </div>
+            <div class="col-3">
+              <label class="form-label small">预算</label>
+              <input type="text" name="budget" class="form-control form-control-sm" value="{{ customer.budget }}">
+            </div>
+            <div class="col-6">
+              <label class="form-label small">科目</label>
+              <input type="text" name="subjects" class="form-control form-control-sm" value="{{ customer.subjects }}">
+            </div>
+            <div class="col-3">
+              <label class="form-label small">渠道</label>
+              <select name="source" class="form-select form-select-sm">
+                {% for s in sources %}
+                <option value="{{ s }}" {% if customer.source == s %}selected{% endif %}>{{ s }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-3">
+              <label class="form-label small">录入日期</label>
+              <input type="date" name="intake_date" class="form-control form-control-sm" value="{{ customer.intake_date }}">
+            </div>
+            <div class="col-12">
+              <label class="form-label small">备注</label>
+              <textarea name="notes" class="form-control form-control-sm" rows="2">{{ customer.notes }}</textarea>
+            </div>
+            <div class="col-12">
+              <button type="submit" class="btn btn-primary btn-sm w-100">保存修改</button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Right: Stage + Follow-ups -->
+    <div class="col-lg-7">
+      <!-- Stage Change -->
+      <div class="card p-3 mb-3">
+        <h6 class="text-muted mb-2">🔄 变更阶段</h6>
+        <form method="post" action="/customers/{{ customer.id }}/stage" class="row g-2">
+          <div class="col-5">
+            <select name="stage" class="form-select form-select-sm">
+              {% for s in stages %}
+              <option value="{{ s }}" {% if customer.stage == s %}selected{% endif %}>{{ s }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-5">
+            <input type="text" name="notes" class="form-control form-control-sm" placeholder="变更备注（选填）">
+          </div>
+          <div class="col-2">
+            <button type="submit" class="btn btn-warning btn-sm w-100">确认</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Conversion Timeline -->
+      <div class="card p-3 mb-3">
+        <h6 class="text-muted mb-2">📅 转化记录</h6>
+        <div class="timeline">
+          {% for conv in customer.conversions %}
+          <div class="timeline-item">
+            <strong>{{ conv.from_stage }} → {{ conv.to_stage }}</strong>
+            {% if conv.notes %}<small class="d-block text-muted">{{ conv.notes }}</small>{% endif %}
+            <span class="time">{{ conv.created_at.strftime('%m-%d %H:%M') }}</span>
+          </div>
+          {% else %}
+          <p class="text-muted small mb-0">暂无转化记录</p>
+          {% endfor %}
+        </div>
+      </div>
+
+      <!-- Follow-ups -->
+      <div class="card p-3">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <h6 class="text-muted mb-0">📝 跟进记录</h6>
+        </div>
+
+        <form method="post" action="/customers/{{ customer.id }}/follow-up" class="row g-2 mb-3 p-2 bg-light rounded">
+          <div class="col-md-8">
+            <textarea name="content" class="form-control form-control-sm" rows="2" placeholder="跟进内容..." required></textarea>
+          </div>
+          <div class="col-md-4">
+            <select name="follow_type" class="form-select form-select-sm mb-1">
+              {% for t in follow_types %}
+              <option value="{{ t }}">{{ t }}</option>
+              {% endfor %}
+            </select>
+            <input type="date" name="next_follow_date" class="form-control form-control-sm mb-1" value="{{ today }}">
+            <button type="submit" class="btn btn-primary btn-sm w-100">添加跟进</button>
+          </div>
+        </form>
+
+        {% for fu in customer.follow_ups %}
+        <div class="follow-up-item {% if fu.is_completed %}completed{% endif %}">
+          <div class="d-flex justify-content-between">
+            <span class="badge bg-light text-dark small">{{ fu.follow_type }}</span>
+            <small class="text-muted">{{ fu.created_at.strftime('%m-%d %H:%M') }}</small>
+          </div>
+          <p class="mb-1 small mt-1">{{ fu.content }}</p>
+          <div class="d-flex justify-content-between align-items-center">
+            <small class="text-muted">下次跟进: {{ fu.next_follow_date or '-' }}</small>
+            <form method="post" action="/customers/{{ customer.id }}/follow-up/{{ fu.id }}/toggle" style="display:inline">
+              <button type="submit" class="btn btn-sm {% if fu.is_completed %}btn-outline-secondary{% else %}btn-outline-success{% endif %} btn-sm">
+                {% if fu.is_completed %}已取消完成{% else %}标记完成{% endif %}
+              </button>
+            </form>
+          </div>
+        </div>
+        {% else %}
+        <p class="text-muted small mb-0">暂无跟进记录</p>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

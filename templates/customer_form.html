@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container">
+  <a href="/customers" class="btn btn-sm btn-outline-secondary mb-3"><i class="bi bi-arrow-left"></i> 返回</a>
+
+  <div class="row g-3">
+    <!-- AI Input Panel -->
+    <div class="col-lg-5">
+      <div class="card p-3">
+        <h6 class="text-muted mb-2">🤖 AI智能录入</h6>
+        <p class="small text-muted">粘贴跟学生/家长的聊天内容或咨询信息，AI自动提取关键信息填入右侧表单</p>
+        <textarea id="aiInput" class="form-control form-control-sm mb-2" rows="10" placeholder="例：&#10;张同学，在悉尼大学读大二，学商科，想找统计和会计辅导，预算一周两次课，从抖音来的..."></textarea>
+        <button id="aiExtractBtn" class="btn btn-primary btn-sm w-100" onclick="aiExtract()">
+          <span id="aiBtnText">🔍 AI智能识别</span>
+          <span id="aiBtnLoading" class="d-none"><span class="spinner-border spinner-border-sm"></span> 识别中...</span>
+        </button>
+        <div id="aiError" class="text-danger small mt-2 d-none"></div>
+      </div>
+    </div>
+
+    <!-- Form Panel -->
+    <div class="col-lg-7">
+      <div class="card p-3">
+        <h6 class="text-muted mb-3">📝 {{ '编辑' if customer else '新增' }}客户</h6>
+        <form method="post" id="customerForm">
+          <div class="row g-2">
+            <div class="col-6 col-md-4">
+              <label class="form-label small">姓名 *</label>
+              <input type="text" name="name" id="f_name" class="form-control form-control-sm" required value="{{ customer.name if customer else '' }}">
+            </div>
+            <div class="col-6 col-md-4">
+              <label class="form-label small">手机号</label>
+              <input type="text" name="phone" id="f_phone" class="form-control form-control-sm" value="{{ customer.phone if customer else '' }}">
+            </div>
+            <div class="col-6 col-md-4">
+              <label class="form-label small">微信号</label>
+              <input type="text" name="wechat" id="f_wechat" class="form-control form-control-sm" value="{{ customer.wechat if customer else '' }}">
+            </div>
+            <div class="col-6 col-md-4">
+              <label class="form-label small">留学国家</label>
+              <input type="text" name="country" id="f_country" class="form-control form-control-sm" value="{{ customer.country if customer else '' }}">
+            </div>
+            <div class="col-6 col-md-4">
+              <label class="form-label small">学校</label>
+              <input type="text" name="school" id="f_school" class="form-control form-control-sm" value="{{ customer.school if customer else '' }}">
+            </div>
+            <div class="col-6 col-md-4">
+              <label class="form-label small">年级</label>
+              <input type="text" name="grade" id="f_grade" class="form-control form-control-sm" value="{{ customer.grade if customer else '' }}">
+            </div>
+            <div class="col-6">
+              <label class="form-label small">科目</label>
+              <input type="text" name="subjects" id="f_subjects" class="form-control form-control-sm" value="{{ customer.subjects if customer else '' }}">
+            </div>
+            <div class="col-3 col-md-2">
+              <label class="form-label small">预算</label>
+              <input type="text" name="budget" id="f_budget" class="form-control form-control-sm" value="{{ customer.budget if customer else '' }}">
+            </div>
+            <div class="col-3 col-md-2">
+              <label class="form-label small">渠道</label>
+              <select name="source" id="f_source" class="form-select form-select-sm">
+                <option value="">-</option>
+                {% for s in sources %}
+                <option value="{{ s }}" {% if customer and customer.source == s %}selected{% endif %}>{{ s }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-3 col-md-2">
+              <label class="form-label small">阶段</label>
+              <select name="stage" id="f_stage" class="form-select form-select-sm">
+                {% for s in stages %}
+                <option value="{{ s }}" {% if customer and customer.stage == s %}selected{% elif s == '咨询' and not customer %}selected{% endif %}>{{ s }}</option>
+                {% endfor %}
+              </select>
+            </div>
+          </div>
+          <div class="row g-2 mt-1">
+            <div class="col-6 col-md-3">
+              <label class="form-label small">录入日期</label>
+              <input type="date" name="intake_date" id="f_intake_date" class="form-control form-control-sm" value="{{ customer.intake_date if customer else today }}">
+            </div>
+            <div class="col-6 col-md-9">
+              <label class="form-label small">备注</label>
+              <textarea name="notes" id="f_notes" class="form-control form-control-sm" rows="2">{{ customer.notes if customer else '' }}</textarea>
+            </div>
+          </div>
+          <button type="submit" class="btn btn-success w-100 mt-3">💾 保存客户</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function aiExtract() {
+  const text = document.getElementById('aiInput').value.trim();
+  if (!text) return;
+
+  document.getElementById('aiBtnText').classList.add('d-none');
+  document.getElementById('aiBtnLoading').classList.remove('d-none');
+  document.getElementById('aiExtractBtn').disabled = true;
+  document.getElementById('aiError').classList.add('d-none');
+
+  try {
+    const formData = new FormData();
+    formData.append('text', text);
+    const resp = await fetch('/api/ai/extract', { method: 'POST', body: formData });
+    const data = await resp.json();
+
+    if (data.error) {
+      document.getElementById('aiError').textContent = data.error;
+      document.getElementById('aiError').classList.remove('d-none');
+    } else {
+      setVal('f_name', data.name);
+      setVal('f_phone', data.phone);
+      setVal('f_wechat', data.wechat);
+      setVal('f_country', data.country);
+      setVal('f_school', data.school);
+      setVal('f_grade', data.grade);
+      setVal('f_subjects', data.subjects);
+      setVal('f_budget', data.budget);
+      setVal('f_notes', data.notes);
+      setVal('f_intake_date', data.intake_date);
+      setSelect('f_source', data.source);
+      setSelect('f_stage', data.stage);
+    }
+  } catch(e) {
+    document.getElementById('aiError').textContent = '网络错误，请稍后重试';
+    document.getElementById('aiError').classList.remove('d-none');
+  } finally {
+    document.getElementById('aiBtnText').classList.remove('d-none');
+    document.getElementById('aiBtnLoading').classList.add('d-none');
+    document.getElementById('aiExtractBtn').disabled = false;
+  }
+}
+
+function setVal(id, val) { if (val) document.getElementById(id).value = val; }
+function setSelect(id, val) {
+  if (!val) return;
+  const sel = document.getElementById(id);
+  for (let opt of sel.options) { if (opt.value === val) { sel.value = val; return; } }
+}
+</script>
+{% endblock %}

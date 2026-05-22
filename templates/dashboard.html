@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container">
+  <h5 class="mb-3 text-muted">📊 数据看板</h5>
+
+  <div class="row g-3 mb-4">
+    <div class="col-6 col-md-3">
+      <div class="card stat-card bg-white p-3">
+        <div class="stat-value text-primary">{{ total }}</div>
+        <div class="stat-label">客户总数</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="card stat-card bg-white p-3">
+        <div class="stat-value text-success">{{ month_new }}</div>
+        <div class="stat-label">本月新增</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="card stat-card bg-white p-3">
+        <div class="stat-value text-warning">{{ month_deals }}</div>
+        <div class="stat-label">本月成交</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="card stat-card bg-white p-3">
+        <div class="stat-value text-info">
+          {% set rate = (month_deals / month_new * 100) if month_new > 0 else 0 %}
+          {{ "%.0f"|format(rate) }}%
+        </div>
+        <div class="stat-label">本月转化率</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-3 mb-4">
+    <div class="col-md-6">
+      <div class="card p-3">
+        <h6 class="text-muted">📈 渠道来源分布</h6>
+        <canvas id="sourceChart" height="220"></canvas>
+      </div>
+    </div>
+    <div class="col-md-6">
+      <div class="card p-3">
+        <h6 class="text-muted">🔄 客户阶段分布</h6>
+        <canvas id="stageChart" height="220"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-3">
+    <div class="col-md-6">
+      <div class="card p-3">
+        <h6 class="text-muted">⏰ 待跟进客户</h6>
+        {% if upcoming %}
+          {% for customer, fu in upcoming %}
+          <div class="d-flex justify-content-between align-items-center py-2 border-bottom">
+            <div>
+              <a href="/customers/{{ customer.id }}" class="text-decoration-none fw-medium">{{ customer.name }}</a>
+              <span class="stage-badge stage-{{ customer.stage }} ms-2">{{ customer.stage }}</span>
+            </div>
+            <small class="text-muted">下次: {{ fu.next_follow_date }}</small>
+          </div>
+          {% endfor %}
+        {% else %}
+          <p class="text-muted small mb-0">暂无待跟进客户 🎉</p>
+        {% endif %}
+      </div>
+    </div>
+    <div class="col-md-6">
+      <div class="card p-3">
+        <h6 class="text-muted">🆕 最近新增客户</h6>
+        {% if recent %}
+          {% for c in recent %}
+          <div class="d-flex justify-content-between align-items-center py-2 border-bottom">
+            <div>
+              <a href="/customers/{{ c.id }}" class="text-decoration-none fw-medium">{{ c.name }}</a>
+              <span class="text-muted small ms-2">{{ c.school or c.country }}</span>
+            </div>
+            <div>
+              <span class="stage-badge stage-{{ c.stage }}">{{ c.stage }}</span>
+              <small class="text-muted ms-2">{{ c.intake_date }}</small>
+            </div>
+          </div>
+          {% endfor %}
+        {% else %}
+          <p class="text-muted small mb-0">暂无客户数据，去<a href="/customers/new">添加</a></p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const sourceData = JSON.parse('{{ source_data | tojson }}');
+const stageData = JSON.parse('{{ stage_data | tojson }}');
+
+new Chart(document.getElementById('sourceChart'), {
+  type: 'doughnut',
+  data: {
+    labels: sourceData.map(d => d.name),
+    datasets: [{
+      data: sourceData.map(d => d.count),
+      backgroundColor: ['#0d6efd', '#198754', '#dc3545', '#6c757d'],
+    }]
+  },
+  options: { plugins: { legend: { position: 'bottom' } } }
+});
+
+new Chart(document.getElementById('stageChart'), {
+  type: 'bar',
+  data: {
+    labels: stageData.map(d => d.name),
+    datasets: [{
+      label: '客户数',
+      data: stageData.map(d => d.count),
+      backgroundColor: ['#1565c0','#e65100','#7b1fa2','#f9a825','#2e7d32','#c62828'],
+    }]
+  },
+  options: {
+    plugins: { legend: { display: false } },
+    scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } }
+  }
+});
+</script>
+{% endblock %}
